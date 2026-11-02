@@ -1,47 +1,70 @@
 ---
 name: agents-md
-description: Turn a user's free-text project description (tech stack, rules, conventions, folder structure, etc.) into a well-structured AGENTS.md file for AI coding agents, formatted as a markdown block in chat. Use this whenever the user asks to create, generate, write, or update an "agents.md" / "AGENTS.md" file, asks for "instructions for AI agents", or describes project rules/conventions and wants them turned into an agent-instructions file — even if they don't say the filename explicitly but clearly want a structured instruction doc for coding agents (e.g. "buatkan aturan buat AI coding assistant", "bikin file instruksi untuk Claude Code/Cursor"). Always trigger on explicit mentions of AGENTS.md, agents.md, or CLAUDE.md-style agent instruction files.
+description: Create or update an AGENTS.md file (instructions for AI coding agents) from the user's free-text description of a project's tech stack, rules, conventions, architecture, or folder structure. Use this whenever the user asks to create, generate, write, or update an "agents.md" / "AGENTS.md" file, mentions @AGENTS.md alongside a change request (e.g. change the architecture, add or replace a stack item, add a rule), asks for "instructions for AI agents", or describes project rules and wants them turned into an agent-instructions file, even if they don't say the filename explicitly (e.g. "buatkan aturan buat AI coding assistant", "update agents.md, stack backend ganti ke Hono", "bikin file instruksi untuk Claude Code/Cursor"). Always trigger on explicit mentions of AGENTS.md, agents.md, or CLAUDE.md-style agent instruction files.
 ---
 
-# AGENTS.md Generator
+# AGENTS.md
 
-Converts whatever the user tells you about their project — tech stack, coding
-rules, conventions, folder structure, workflow, anything — into a clean,
-structured `AGENTS.md` file written in English, delivered as a markdown code
-block in chat (never as a created/downloaded file, never as an HTML artifact,
-unless the user explicitly asks to save it as a file).
+Turns what the user tells you about their project into a clean, structured
+`AGENTS.md` written in English, and keeps it up to date when the project
+changes. The skill has two modes (create and update) and two delivery
+channels (agent environment and chat). Pick both before doing anything.
 
-## When to interview vs. when to generate directly
+## Step 1: Pick the mode
 
-- If the user's message already contains enough concrete detail (stack,
-  at least one or two rules/conventions) — generate directly, no questions.
-- If the message is thin, vague, or just says "buatkan agents.md buat
-  proyek saya" with little else — do a **short** interview (max 3-4
-  questions, single message, not one-by-one) covering:
-  1. Tech stack / framework(s) used
-  2. Key rules or conventions the agent must follow (coding style, forbidden
-     patterns, testing, commit style, etc.)
-  3. Anything else worth telling an AI agent (folder structure, env setup,
+- **Create mode**: no existing AGENTS.md is involved. The user describes a
+  project and wants a new file.
+- **Update mode**: an existing AGENTS.md is involved. Signals are an
+  `@AGENTS.md` mention, an attached or pasted AGENTS.md, a file named
+  AGENTS.md already present in the repo, or wording like "update", "ganti",
+  "tambah", "ubah" aimed at the file. The user's message is the _change
+  instruction_ (e.g. switch architecture, add or replace a stack item, add a
+  rule, drop a rule).
+
+If it is unclear which mode applies, ask one short question.
+
+## Step 2: Pick the delivery channel
+
+- **Agent environment** (Claude Code, Cursor, or any setup where you can read
+  and edit files in the user's repo): write the result **directly into the
+  file**. Do not print the whole file as a code block. After editing, reply
+  with a short summary of what changed (a few bullets at most).
+  - Create mode: create `AGENTS.md` at the repo root (or the path the user
+    gave).
+  - Update mode: edit the mentioned/existing file in place, using targeted
+    edits rather than rewriting the whole file.
+- **Generative chat** (no file access): return the result as a **single
+  markdown code block** (` ```markdown ... ``` `). Never produce an HTML page,
+  artifact, or downloadable file unless the user explicitly asks for one.
+  - Update mode: return the **full updated file** in the code block, then
+    add a brief "what changed" list below it. If the user pasted the old
+    file, work from the pasted text; if they did not provide it, ask them to
+    paste it.
+
+## Step 3a: Create mode
+
+### Interview or generate directly
+
+- If the message already has concrete detail (a stack and at least one or two
+  rules or conventions), generate directly with no questions.
+- If it is thin or vague, do one **short** interview (max 3-4 questions in a
+  single message) covering:
+  1. Tech stack / framework(s)
+  2. Key rules or conventions the agent must follow
+  3. Anything else worth telling an agent (folder structure, env setup,
      things to avoid, deployment notes)
-- Never block on a perfect answer — if the user gives a partial answer,
-  generate with what you have and note assumptions briefly outside the
-  code block.
-- Don't over-interview. One round of questions is the ceiling unless the
-  user's answer raises a genuine new ambiguity.
+- If the user answers partially or says to skip, generate with what you have
+  and state any assumption in one line outside the file content.
+- One round of questions is the ceiling unless the answer exposes a real new
+  ambiguity.
 
-## Output format (always)
-
-Output is a single fenced markdown code block (` ```markdown ... ``` `)
-containing the AGENTS.md content. Do not wrap it in an artifact or create
-an actual file unless the user explicitly asks to save/download it.
-
-Structure:
+### Structure
 
 ```markdown
 ## Overview
 
-<1-3 sentences: what the project is, its purpose, and that this file
-instructs AI coding agents working in this repo>
+<1-3 sentences: what the project is and that this file instructs AI coding
+agents working in this repo>
 
 ## <Section Title, e.g. Tech Stack>
 
@@ -50,44 +73,50 @@ instructs AI coding agents working in this repo>
 ## <Section Title, e.g. Rules>
 
 ...
-
-## <Section Title, e.g. Project Structure>
-
-...
 ```
 
-Rules for sections:
+- `## Overview` is **mandatory** and always first.
+- There is no fixed list of other sections. Derive section titles and count
+  from what the user actually said. Typical ones (only when the user gave
+  content for them) are Tech Stack, Rules / Conventions, Project Structure,
+  Setup / Environment, Testing, Commit / Workflow, Things to Avoid. Never
+  invent a section with no real content, and never force the user to choose
+  from a preset list.
+- Use concise bullets for discrete rules and short prose for Overview.
 
-- `## Overview` is **mandatory** and always comes first.
-- There is no fixed list of other sections — derive section titles and
-  count directly from what the user actually told you. Common ones you'll
-  likely use when relevant: Tech Stack, Rules / Conventions, Project
-  Structure, Setup / Environment, Testing, Commit / Workflow, Things to
-  Avoid — but only include a section if the user gave content for it.
-  Don't invent sections with no real content; don't ask the user to pick
-  from a fixed list (the user decides what matters).
-- Within each section, use concise bullet points or short paragraphs —
-  whichever reads more naturally for that content. Prefer bullets for
-  discrete rules, short prose for a paragraph like Overview.
-- Write everything in **English**, regardless of the language the user
-  used to describe it (translate/rephrase their input into clear,
-  imperative, unambiguous instructions — AI agents follow directives
-  better than vague descriptions).
-- Phrase instructions as direct, unambiguous directives an agent must
-  follow (e.g. "Always use TypeScript strict mode." / "Never use `any`."
-  / "Run `bun test` before committing.") rather than passive descriptions.
+## Step 3b: Update mode
 
-## Process
+1. **Read the whole existing file first.** Understand its sections before
+   changing anything.
+2. **Interpret the user's instruction** as one or more changes: replace,
+   add, remove, or restructure.
+3. **Ask before guessing** if the instruction is too ambiguous to apply
+   safely (e.g. "ganti architecture" with no target, or a change that would
+   delete a lot of content). One short question, then proceed.
+4. **Apply the change with minimal blast radius:**
+   - Keep every untouched section and line exactly as it was (wording,
+     order, formatting).
+   - Propagate the change everywhere it matters. If a stack item is
+     replaced, also fix rules, folder structure, setup commands, and testing
+     notes that refer to the old item so the file does not contradict itself.
+   - Update `## Overview` if the change alters what the project is or how
+     it is built. Overview stays first.
+   - Add a new section only when the change introduces a topic with no home
+     yet. Remove content that the change makes obsolete.
+   - If the new instruction conflicts with an existing rule, follow the
+     user's new instruction, replace the old rule, and mention it in the
+     change summary.
+5. **Deliver** through the channel from Step 2, with a short list of what
+   changed.
 
-1. Read the user's message (and interview answer, if any).
-2. Group the information into logical sections.
-3. Write the Overview section summarizing the project in your own words.
-4. Write each remaining section as clear, structured, imperative
-   instructions — rewritten and organized, not just pasted verbatim from
-   the user's wording.
-5. Output the whole thing as one markdown code block. Add a one-line
-   note after the block only if you made a notable assumption (e.g. "Saya
-   asumsikan testing pakai Jest karena tidak disebutkan — sesuaikan kalau
-   beda.").
-6. If the user asks for edits/additions afterward, regenerate the full
-   updated code block (don't give a diff/patch description).
+## Writing rules (both modes)
+
+- Write the file content in **English**, even when the user speaks
+  Indonesian or another language. Translate and rephrase into clear,
+  unambiguous instructions.
+- Phrase instructions as direct directives an agent must follow ("Always use
+  TypeScript strict mode.", "Never use `any`.", "Run `bun test` before
+  committing.") rather than passive descriptions.
+- Do not paste the user's wording verbatim. Organize and sharpen it.
+- Conversation around the file (questions, change summaries, assumptions)
+  follows the user's language; the file itself stays English.
