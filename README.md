@@ -14,7 +14,19 @@ The folder contains [`SKILL.md`](skills/design-md/SKILL.md), an offline format s
 
 ## Setup
 
-Clone the repo and copy the skill folder you want into your coding agent's skills directory, or point your agent straight at its `SKILL.md`.
+Install with [skills.sh](https://skills.sh):
+
+```sh
+npx skills add azkafauzan/skills
+```
+
+To install only `design-md`:
+
+```sh
+npx skills add https://github.com/azkafauzan/skills --skill design-md
+```
+
+You can also clone the repo and copy a folder from `skills/` into your coding agent's skills directory, or point your agent straight at its `SKILL.md`:
 
 ```sh
 git clone https://github.com/azkafauzan/skills.git
