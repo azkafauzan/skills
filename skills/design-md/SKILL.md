@@ -1,6 +1,9 @@
 ---
 name: design-md
 description: Create and update DESIGN.md files (google-labs-code/design.md format) from a user prompt, existing styles in a codebase, or web references, in single-repo, monorepo, or polyrepo projects, and keep theme code (CSS, Tailwind) in sync with them. Use this whenever the user mentions DESIGN.md, asks to document or extract a design system or design tokens for AI agents, wants a project's look captured from its code or from a reference site, or asks to change a color, font, spacing, radius, or motion value in a project that has a DESIGN.md, even if they do not name the file. Not for building UI components or pages.
+license: MIT
+metadata:
+  version: "1.0.0"
 ---
 
 # design-md
